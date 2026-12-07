@@ -35,6 +35,11 @@ export function pct(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
+/** A model's chance for one customer: like pct, but never claims certainty (0.9999 → "99%+"). */
+export function chance(value: number): string {
+  return value > 0.99 ? "99%+" : pct(value);
+}
+
 export function num(value: number): string {
   return count.format(Math.round(value));
 }
@@ -49,6 +54,16 @@ export function monthYear(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "17 Feb" (with year: "17 Feb 2011"). */
+export function dayMonth(iso: string, withYear = false): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
     timeZone: "UTC",
   });
 }

@@ -1,42 +1,24 @@
 @import "tailwindcss";
 
-/* Tokens from spec 003 §3. Segment colors are generated from lib/segments.ts. */
+/*
+ * Tokens (spec 003 §3). Dark only: near-black, faint grid, glass cards.
+ * Segment colors are generated from lib/segments.ts (dark set, via data-theme).
+ */
 :root {
-  --surface-0: #f6f6f4;
-  --surface-1: #fcfcfb;
-  --border: #e4e3df;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #7a7974;
-  --accent: #2a78d6;
-  --neutral-bar: #b9b8b2; /* "all customers" comparison bars */
-  --warning: #b42318; /* unverified citations */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --surface-0: #111110;
-    --surface-1: #1a1a19;
-    --border: #2e2e2b;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #8f8e87;
-    --accent: #3987e5;
-    --neutral-bar: #5c5b56;
-    --warning: #f97066;
-  }
-}
-
-:root[data-theme="dark"] {
-  --surface-0: #111110;
-  --surface-1: #1a1a19;
-  --border: #2e2e2b;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #8f8e87;
+  --surface-0: #0a0a0a;
+  --surface-1: #121212;
+  --border: #262626;
+  --text-primary: #f2f2f2;
+  --text-secondary: #a3a3a3;
+  --text-muted: #6b6b6b;
   --accent: #3987e5;
-  --neutral-bar: #5c5b56;
-  --warning: #f97066;
+  --neutral-bar: #4a4a4a; /* "all customers" comparison bars */
+  --warning: #f97066; /* unverified citations */
+  --projection: #f04438;
+  --signal: #ff6a3d; /* the one point of color: what to act on */
+  --grid-line: rgb(255 255 255 / 0.06);
+  --grid-size: 64px;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -48,21 +30,100 @@
   --color-muted: var(--text-muted);
   --color-accent: var(--accent);
   --color-warning: var(--warning);
+  --color-projection: var(--projection);
+  --color-signal: var(--signal);
   --font-sans: var(--font-inter);
   --radius-card: 8px;
   --radius-control: 6px;
 }
 
 body {
-  background: var(--surface-0);
+  background-color: var(--surface-0);
+  /* Faint grid, fading out toward the bottom of the first screen. */
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, transparent 40%, var(--surface-0) 100%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    var(--grid-size) var(--grid-size),
+    var(--grid-size) var(--grid-size);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-inter), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* Glass card: dark translucent fill, hairline border, soft top highlight. */
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.09);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.015));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 20px 40px -24px rgb(0 0 0 / 0.8);
+  backdrop-filter: blur(8px);
+}
+
+/* Strategy pages: flip in from the side they came from. */
+@keyframes page-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+/* Inline-editable text: show a hint while empty. */
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+}
+
+/* Two-handle range slider (customers filters): two native ranges share one track. */
+.dual-range {
+  position: relative;
+  height: 1.25rem;
+}
+.dual-range input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.dual-range input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.dual-range input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* In the base layer so components can opt out with outline-none (e.g. inline editing). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

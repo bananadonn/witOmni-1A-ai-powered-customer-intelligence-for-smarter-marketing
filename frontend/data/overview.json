@@ -1,10 +1,10 @@
 {
-  "category_scores_current": false,
+  "category_scores_current": true,
   "data_range": {
     "end": "2011-12-09",
     "start": "2010-12-01"
   },
-  "expected_category_spend": 883133.63,
+  "expected_category_spend": 1050664.6,
   "likely_to_repeat_pct": 0.6176,
   "revenue_at_risk": 447753.48,
   "scored_as_of": "2011-12-10",

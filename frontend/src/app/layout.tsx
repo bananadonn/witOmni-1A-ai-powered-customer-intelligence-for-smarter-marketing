@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import Link from "next/link";
-import { Sidebar } from "@/components/sidebar";
+import { TopBar } from "@/components/top-bar";
 import { segmentColorCss } from "@/lib/segments";
 import "./globals.css";
 
@@ -15,22 +14,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" data-theme="dark" className={`${inter.variable} h-full antialiased`}>
       <head>
         <style>{segmentColorCss()}</style>
       </head>
-      <body className="min-h-full lg:flex">
-        <Sidebar />
-        <div className="flex min-h-screen flex-1 flex-col">
-          <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-6">
-            {children}
-          </main>
-          <footer className="border-t border-border px-4 py-4 text-sm text-muted md:px-6">
-            <Link href="/model" className="text-accent hover:underline">
-              How accurate is this?
-            </Link>
-          </footer>
-        </div>
+      <body className="min-h-full">
+        <TopBar />
+        <main className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-20 md:px-8">{children}</main>
       </body>
     </html>
   );

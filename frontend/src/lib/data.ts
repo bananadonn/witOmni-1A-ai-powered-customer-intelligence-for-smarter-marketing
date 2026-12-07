@@ -12,6 +12,7 @@ import type {
   CustomerRow,
   ModelMetrics,
   Overview,
+  Revenue,
   SegmentStats,
 } from "./types";
 
@@ -92,3 +93,10 @@ export async function getModelMetrics(): Promise<ModelMetrics> {
   cacheLife("max");
   return readJson<ModelMetrics>("model_metrics.json");
 }
+
+export async function getRevenue(): Promise<Revenue> {
+  "use cache";
+  cacheLife("max");
+  return readJson<Revenue>("revenue.json");
+}
+

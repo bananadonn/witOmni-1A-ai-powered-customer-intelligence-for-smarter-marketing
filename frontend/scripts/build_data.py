@@ -43,6 +43,7 @@ LEAN_MIN = 1.10  # 005 §3.6
 LEAN_MIN_BUYERS = 20  # customers with p >= 0.3 in the segment
 EXPECTED_CATEGORIES = 27
 MIN_MAPPED_SHARE = 0.95
+PROJECTION_DAYS = 90  # matches the repeat-purchase model's window
 
 FEATURES = [
     "recency_days",
@@ -129,6 +130,11 @@ def load_transactions(stock_map: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df = df.dropna(subset=["CustomerID"])
     report["dropped_no_customer"] = n - len(df)
     n = len(df)
+    cancels = df[df["InvoiceNo"].astype(str).str.startswith("C")]
+    # (customer, product, quantity) of each cancellation, to spot the order it undid.
+    report["cancelled_keys"] = set(
+        zip(cancels["CustomerID"].astype(int), cancels["StockCode"].astype(str), -cancels["Quantity"])
+    )
     df = df[~df["InvoiceNo"].astype(str).str.startswith("C")]
     report["dropped_cancellations"] = n - len(df)
     n = len(df)
@@ -281,7 +287,9 @@ def customer_countries(tx: pd.DataFrame) -> pd.Series:
 
 def build_customers(scores, cat, tx) -> tuple[list[dict], dict]:
     country = customer_countries(tx)
-    bought = set(zip(tx["CustomerID"], tx["category"].dropna()))
+    # Drop unmapped rows from both columns together; dropping from one side only misaligns the pairs.
+    mapped = tx.dropna(subset=["category"])
+    bought = set(zip(mapped["CustomerID"], mapped["category"]))
 
     cat_sorted = cat.sort_values(
         ["CustomerID", "expected_spend", "category"], ascending=[True, False, True]
@@ -298,6 +306,16 @@ def build_customers(scores, cat, tx) -> tuple[list[dict], dict]:
                 "already_buys": (row.CustomerID, row.category) in bought,
             }
         )
+
+    # Category slugs per customer, so the Customers page can filter to a category's
+    # likely buyers / likely new buyers (same rules as categories.json, 007 links).
+    likely_by_id: dict[int, list[str]] = {}
+    new_by_id: dict[int, list[str]] = {}
+    for row in cat.itertuples(index=False):
+        if row.p >= LIKELY_BUYER:
+            likely_by_id.setdefault(row.CustomerID, []).append(slugify(row.category))
+        if row.p >= LIKELY_NEW_BUYER and (row.CustomerID, row.category) not in bought:
+            new_by_id.setdefault(row.CustomerID, []).append(slugify(row.category))
 
     # Monthly spend over the full data range, zeros included (006 §3.2).
     months = pd.period_range(tx["InvoiceDate"].min(), tx["InvoiceDate"].max(), freq="M")
@@ -323,11 +341,13 @@ def build_customers(scores, cat, tx) -> tuple[list[dict], dict]:
             "avg_order_value": money(r.avg_order_value),
             "country": country.get(cid),
             "top_category": tops[0]["category"] if tops else None,
+            "likely_categories": sorted(likely_by_id.get(cid, [])),
+            "new_categories": sorted(new_by_id.get(cid, [])),
         }
         rows.append(row)
         per_month = monthly_by_id.get(cid, {})
         details[str(cid)] = {
-            **row,
+            **{k: v for k, v in row.items() if k not in ("likely_categories", "new_categories")},
             "features": {
                 f: (round(float(getattr(r, f)), 4) if pd.notna(getattr(r, f)) else None)
                 for f in FEATURES
@@ -350,6 +370,10 @@ def build_categories(scores, cat, tx, category_names) -> tuple[list[dict], dict]
     hist = tx.groupby("category").agg(
         buyers=("CustomerID", "nunique"), revenue=("TotalPrice", "sum")
     )
+    # Revenue in the last 90 days of data: the baseline for "growing / slowing" (007).
+    last_day = tx["InvoiceDate"].max().normalize()
+    recent = tx[tx["InvoiceDate"] >= last_day - pd.Timedelta(days=PROJECTION_DAYS - 1)]
+    hist["revenue_last_90"] = recent.groupby("category")["TotalPrice"].sum()
     bought = set(zip(tx["CustomerID"], tx["category"]))
     info = scores.set_index("CustomerID")[["segment", "recency_days"]]
 
@@ -378,6 +402,7 @@ def build_categories(scores, cat, tx, category_names) -> tuple[list[dict], dict]
                 "name": name,
                 "buyers": int(row.buyers),
                 "revenue": money(row.revenue),
+                "revenue_last_90": money(row.revenue_last_90),
                 "likely_buyers": int(row.likely_buyers),
                 "likely_new_buyers": int(row.likely_new_buyers),
                 "expected_spend": money(row.expected_spend),
@@ -421,6 +446,87 @@ def build_categories(scores, cat, tx, category_names) -> tuple[list[dict], dict]
     return categories, lists
 
 
+def build_revenue(scores: pd.DataFrame, tx: pd.DataFrame) -> dict:
+    """Daily revenue + a 90-day projection, in total and by segment (004 §3.3).
+
+    Projection per customer, from the repeat-purchase model:
+      estimate = chance x usual orders per 90 days (at least 1) x average order
+      low      = chance x average order (a likely customer buys once)
+    Totals are summed per segment. The day-by-day shape copies the same days
+    last year (364 days back, so weekdays line up). Existing customers only.
+    History "by segment" = revenue from the customers now in that segment.
+    """
+    seg_of = scores.set_index("CustomerID")["segment"]
+    tx = tx.assign(day=tx["InvoiceDate"].dt.normalize(), segment=tx["CustomerID"].map(seg_of))
+    check(tx["segment"].notna().all(), "Transactions from customers without a segment")
+    days = pd.date_range(tx["day"].min(), tx["day"].max(), freq="D")
+    totals = tx.groupby("day").agg(revenue=("TotalPrice", "sum"), orders=("InvoiceNo", "nunique"))
+    totals = totals.reindex(days, fill_value=0)
+    by_seg = (
+        tx.pivot_table(index="day", columns="segment", values="TotalPrice", aggfunc="sum")
+        .reindex(index=days, columns=SEGMENT_ORDER)
+        .fillna(0)
+    )
+    end = days[-1]
+
+    future = pd.date_range(end + pd.Timedelta(days=1), periods=PROJECTION_DAYS, freq="D")
+    basis = future - pd.Timedelta(days=364)
+    check(basis[0] >= days[0], "Not enough history for last year's projection shape")
+    basis_revenue = totals["revenue"].reindex(basis, fill_value=0)
+    check(basis_revenue.sum() > 0, "No revenue in last year's projection window")
+    shares = basis_revenue.to_numpy() / basis_revenue.sum()
+
+    s = scores.copy()
+    usual_orders = (
+        s["invoice_count"] / s["customer_age_days"].clip(lower=PROJECTION_DAYS) * PROJECTION_DAYS
+    ).clip(lower=1)
+    s["if_all_return"] = usual_orders * s["avg_order_value"]
+    s["estimate"] = s["repeat_purchase_probability"] * s["if_all_return"]
+    s["low"] = s["repeat_purchase_probability"] * s["avg_order_value"]
+    seg_proj = s.groupby("segment")[["estimate", "low", "if_all_return"]].sum().reindex(SEGMENT_ORDER)
+    estimate = float(seg_proj["estimate"].sum())
+    low = float(seg_proj["low"].sum())
+
+    return {
+        "daily": [
+            {
+                "date": d.date().isoformat(),
+                "revenue": money(totals.at[d, "revenue"]),
+                "orders": int(totals.at[d, "orders"]),
+                "by_segment": {slug: money(by_seg.at[d, slug]) for slug in SEGMENT_ORDER},
+            }
+            for d in days
+        ],
+        "projection": {
+            "start": future[0].date().isoformat(),
+            "end": future[-1].date().isoformat(),
+            "total": money(estimate),
+            "low": money(low),
+            "same_period_last_year": money(basis_revenue.sum()),
+            "segments": [
+                {
+                    "slug": slug,
+                    "total": money(row.estimate),
+                    "low": money(row.low),
+                    "if_all_return": money(row.if_all_return),
+                }
+                for slug, row in seg_proj.iterrows()
+            ],
+            "daily": [
+                {
+                    "date": d.date().isoformat(),
+                    "revenue": money(sh * estimate),
+                    "low": money(sh * low),
+                    "by_segment": {
+                        slug: money(sh * seg_proj.at[slug, "estimate"]) for slug in SEGMENT_ORDER
+                    },
+                }
+                for d, sh in zip(future, shares)
+            ],
+        },
+    }
+
+
 # ---------------------------------------------------------------- main
 
 
@@ -442,6 +548,7 @@ def main() -> int:
     overview = build_overview(scores, cat, tx, segments, category_scores_current(scored_as_of))
     customers, details = build_customers(scores, cat, tx)
     categories, lists = build_categories(scores, cat, tx, category_names)
+    revenue = build_revenue(scores, tx)
 
     # Remove stale per-category files before writing (keeps the folder exact).
     cat_dir = OUT / "category"
@@ -457,6 +564,7 @@ def main() -> int:
             OUT / "customer_details.json", details, compact=True
         ),
         "categories.json": write_json(OUT / "categories.json", categories),
+        "revenue.json": write_json(OUT / "revenue.json", revenue, compact=True),
     }
     cat_total = sum(
         write_json(cat_dir / f"{slug}.json", data, compact=True) for slug, data in lists.items()
@@ -467,7 +575,7 @@ def main() -> int:
     drop_buyers = tx.loc[tx["category"] == "DROP", "CustomerID"].nunique()
     print("\nReport")
     print(f"  Customers:                  {len(scores):,}")
-    print(f"  Without category scores:    {no_scores:,} (expected ~989)")
+    print(f"  Without category scores:    {no_scores:,} (only customers with no product purchases)")
     print(f"  Category scores current:    {overview['category_scores_current']}")
     print(f"  Raw transaction rows:       {report['raw_rows']:,}")
     for k in ("dropped_duplicates", "dropped_no_customer", "dropped_cancellations", "dropped_nonpositive"):
@@ -475,6 +583,11 @@ def main() -> int:
     print(f"  Clean rows:                 {report['clean_rows']:,}")
     print(f"  Rows mapped to a category:  {report['mapped_share']:.1%}")
     print(f"  DROP category buyers (excluded): {drop_buyers:,}")
+    proj = revenue["projection"]
+    print(
+        f"  Projected revenue, next {PROJECTION_DAYS} days: £{proj['total']:,.0f}"
+        f" (at least £{proj['low']:,.0f}; same period last year £{proj['same_period_last_year']:,.0f})"
+    )
     print("  Output sizes:")
     for name, size in sizes.items():
         print(f"    {name:<34}{size / 1024:,.0f} KB")

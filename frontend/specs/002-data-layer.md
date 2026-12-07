@@ -20,7 +20,7 @@ Turn the model output CSVs and the raw transactions into small, typed JSON files
 - **Run from repo root:** `python frontend/scripts/build_data.py`
 - **Needs:** `pandas`, `openpyxl` (added to `requirements.txt`)
 - **Writes to:** `frontend/data/` (overwrites everything except `model_metrics.json`, which is hand-written)
-- **When to re-run:** normally once. Re-run only when a model output CSV changes: the planned switch to Random Forest scores (001 §8), or if a teammate re-runs a model notebook and its results change.
+- **When to re-run:** normally once. Re-run only when a model output CSV changes, e.g. a teammate re-runs a model notebook and its results change.
 - **Deterministic:** same inputs give byte-identical outputs (sorted keys, fixed rounding), so git diffs show real changes only.
 
 ### Inputs

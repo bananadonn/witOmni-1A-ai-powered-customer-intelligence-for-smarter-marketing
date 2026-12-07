@@ -11,9 +11,14 @@
     "customers": 1199,
     "leans": [
       {
-        "category": "Clocks",
-        "lean": 1.106,
-        "slug": "clocks"
+        "category": "Umbrellas & Rainwear",
+        "lean": 1.327,
+        "slug": "umbrellas-rainwear"
+      },
+      {
+        "category": "Hooks, Racks & Organisers",
+        "lean": 1.159,
+        "slug": "hooks-racks-organisers"
       }
     ],
     "medians": {
@@ -22,40 +27,40 @@
       "recency_days": 13.0,
       "total_spend": 2322.4
     },
-    "no_category_scores": 94,
+    "no_category_scores": 0,
     "revenue": 6297528.78,
     "revenue_share": 0.7086,
     "slug": "loyal-regulars",
     "top_categories": [
       {
-        "category": "Kitchenware & Dining",
-        "expected_spend": 39609.79,
-        "likely_buyers": 620,
-        "slug": "kitchenware-dining"
-      },
-      {
-        "category": "Party & Tableware",
-        "expected_spend": 31746.2,
-        "likely_buyers": 636,
-        "slug": "party-tableware"
+        "category": "Christmas",
+        "expected_spend": 67851.39,
+        "likely_buyers": 903,
+        "slug": "christmas"
       },
       {
         "category": "Bags, Purses & Travel",
-        "expected_spend": 31647.93,
-        "likely_buyers": 587,
+        "expected_spend": 56220.89,
+        "likely_buyers": 747,
         "slug": "bags-purses-travel"
       },
       {
+        "category": "Kitchenware & Dining",
+        "expected_spend": 46449.97,
+        "likely_buyers": 820,
+        "slug": "kitchenware-dining"
+      },
+      {
         "category": "Boxes, Tins & Storage",
-        "expected_spend": 31446.8,
-        "likely_buyers": 610,
+        "expected_spend": 41574.47,
+        "likely_buyers": 722,
         "slug": "boxes-tins-storage"
       },
       {
-        "category": "Baking",
-        "expected_spend": 30810.54,
-        "likely_buyers": 512,
-        "slug": "baking"
+        "category": "Stationery & Crafts",
+        "expected_spend": 40963.09,
+        "likely_buyers": 888,
+        "slug": "stationery-crafts"
       }
     ]
   },
@@ -76,40 +81,40 @@
       "recency_days": 54.5,
       "total_spend": 744.19
     },
-    "no_category_scores": 378,
+    "no_category_scores": 0,
     "revenue": 1675428.12,
     "revenue_share": 0.1885,
     "slug": "occasional-regulars",
     "top_categories": [
       {
+        "category": "Christmas",
+        "expected_spend": 35978.88,
+        "likely_buyers": 358,
+        "slug": "christmas"
+      },
+      {
         "category": "Kitchenware & Dining",
-        "expected_spend": 23393.02,
-        "likely_buyers": 196,
+        "expected_spend": 26896.08,
+        "likely_buyers": 287,
         "slug": "kitchenware-dining"
       },
       {
-        "category": "Party & Tableware",
-        "expected_spend": 19254.08,
-        "likely_buyers": 238,
-        "slug": "party-tableware"
-      },
-      {
-        "category": "Boxes, Tins & Storage",
-        "expected_spend": 18909.39,
-        "likely_buyers": 217,
-        "slug": "boxes-tins-storage"
+        "category": "Stationery & Crafts",
+        "expected_spend": 23326.4,
+        "likely_buyers": 406,
+        "slug": "stationery-crafts"
       },
       {
         "category": "Bags, Purses & Travel",
-        "expected_spend": 18518.48,
-        "likely_buyers": 197,
+        "expected_spend": 23157.01,
+        "likely_buyers": 277,
         "slug": "bags-purses-travel"
       },
       {
-        "category": "Stationery & Crafts",
-        "expected_spend": 18184.62,
+        "category": "Party & Tableware",
+        "expected_spend": 19771.33,
         "likely_buyers": 256,
-        "slug": "stationery-crafts"
+        "slug": "party-tableware"
       }
     ]
   },
@@ -126,8 +131,13 @@
     "leans": [
       {
         "category": "Christmas",
-        "lean": 1.142,
+        "lean": 1.236,
         "slug": "christmas"
+      },
+      {
+        "category": "Lighting & T-Light Holders",
+        "lean": 1.16,
+        "slug": "lighting-t-light-holders"
       }
     ],
     "medians": {
@@ -136,40 +146,40 @@
       "recency_days": 72.0,
       "total_spend": 259.02
     },
-    "no_category_scores": 516,
+    "no_category_scores": 3,
     "revenue": 466498.51,
     "revenue_share": 0.0525,
     "slug": "new-and-undecided",
     "top_categories": [
       {
+        "category": "Stationery & Crafts",
+        "expected_spend": 10581.54,
+        "likely_buyers": 11,
+        "slug": "stationery-crafts"
+      },
+      {
+        "category": "Christmas",
+        "expected_spend": 6608.75,
+        "likely_buyers": 6,
+        "slug": "christmas"
+      },
+      {
         "category": "Kitchenware & Dining",
-        "expected_spend": 4483.54,
-        "likely_buyers": 8,
+        "expected_spend": 4864.44,
+        "likely_buyers": 3,
         "slug": "kitchenware-dining"
       },
       {
-        "category": "Party & Tableware",
-        "expected_spend": 3898.17,
-        "likely_buyers": 7,
-        "slug": "party-tableware"
-      },
-      {
-        "category": "Boxes, Tins & Storage",
-        "expected_spend": 3794.3,
-        "likely_buyers": 7,
-        "slug": "boxes-tins-storage"
-      },
-      {
         "category": "Bags, Purses & Travel",
-        "expected_spend": 3534.69,
+        "expected_spend": 4355.16,
         "likely_buyers": 5,
         "slug": "bags-purses-travel"
       },
       {
-        "category": "Stationery & Crafts",
-        "expected_spend": 3528.76,
-        "likely_buyers": 8,
-        "slug": "stationery-crafts"
+        "category": "Lighting & T-Light Holders",
+        "expected_spend": 4047.35,
+        "likely_buyers": 2,
+        "slug": "lighting-t-light-holders"
       }
     ]
   },
@@ -183,7 +193,18 @@
     "avg_probability": 0.3576,
     "customer_share": 0.181,
     "customers": 785,
-    "leans": [],
+    "leans": [
+      {
+        "category": "Christmas",
+        "lean": 1.322,
+        "slug": "christmas"
+      },
+      {
+        "category": "Stationery & Crafts",
+        "lean": 1.193,
+        "slug": "stationery-crafts"
+      }
+    ],
     "medians": {
       "avg_order_value": 225.6,
       "invoice_count": 1.0,
@@ -196,34 +217,34 @@
     "slug": "at-risk-lapsed",
     "top_categories": [
       {
-        "category": "Kitchenware & Dining",
-        "expected_spend": 9444.26,
-        "likely_buyers": 3,
-        "slug": "kitchenware-dining"
-      },
-      {
         "category": "Boxes, Tins & Storage",
-        "expected_spend": 7998.44,
-        "likely_buyers": 7,
+        "expected_spend": 5750.88,
+        "likely_buyers": 0,
         "slug": "boxes-tins-storage"
       },
       {
-        "category": "Bags, Purses & Travel",
-        "expected_spend": 7648.85,
-        "likely_buyers": 6,
-        "slug": "bags-purses-travel"
+        "category": "Kitchenware & Dining",
+        "expected_spend": 5062.97,
+        "likely_buyers": 0,
+        "slug": "kitchenware-dining"
       },
       {
-        "category": "Stationery & Crafts",
-        "expected_spend": 7640.08,
-        "likely_buyers": 9,
-        "slug": "stationery-crafts"
+        "category": "Baking",
+        "expected_spend": 3383.41,
+        "likely_buyers": 0,
+        "slug": "baking"
       },
       {
-        "category": "Party & Tableware",
-        "expected_spend": 7628.36,
-        "likely_buyers": 5,
-        "slug": "party-tableware"
+        "category": "Lighting & T-Light Holders",
+        "expected_spend": 3317.1,
+        "likely_buyers": 0,
+        "slug": "lighting-t-light-holders"
+      },
+      {
+        "category": "Christmas",
+        "expected_spend": 3031.69,
+        "likely_buyers": 1,
+        "slug": "christmas"
       }
     ]
   }

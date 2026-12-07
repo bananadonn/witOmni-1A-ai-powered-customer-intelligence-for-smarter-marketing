@@ -111,16 +111,12 @@ frontend/
 1. ~~Who owns the API key?~~ **Decided:** Donald creates the free Gemini key and keeps it private (`.env.local` + Vercel env vars).
 2. ~~Vercel account~~ **Decided:** Donald's personal Vercel account.
 3. ~~Model metrics source~~ **Decided:** copied by hand into `frontend/data/model_metrics.json`. Update it by hand if models are retrained.
-4. ~~Which repeat-purchase model is final?~~ **Decided:** the team chose **Random Forest**. Until its scores file is ready, the dashboard uses the current **Gradient Boosting** scores (`repeat_purchase_scores.csv`). See §8.
+4. ~~Which repeat-purchase model is final?~~ **Decided:** **Gradient Boosting**, whose scores the dashboard already uses (`repeat_purchase_scores.csv`). See §8.
 
 ---
 
-## 8. Temporary: Gradient Boosting scores
+## 8. Repeat-purchase model: Gradient Boosting
 
-- **Now:** repeat-purchase probabilities and segments come from Gradient Boosting (notebook 5).
-- **Later:** switch to Random Forest. Steps:
-  1. Export Random Forest scores for all customers in the same format as `repeat_purchase_scores.csv`.
-  2. Apply the same segment rules (000 §5) to the Random Forest probabilities, so segments and scores come from one model.
-  3. Re-run `build_data.py` and update `model_metrics.json` (`scoring_model`).
-- No frontend code changes needed.
-- Until the switch, the Model insights page shows a note: *"Scores currently from Gradient Boosting; final model is Random Forest."*
+- Repeat-purchase probabilities and segments come from Gradient Boosting (notebook 5), the team's final model.
+- The team considered switching to Random Forest and decided to stay with Gradient Boosting, so no switch is planned.
+- `model_metrics.json` has `scoring_model` = "Gradient Boosting". The dashboard shows no model-switch note.

@@ -47,7 +47,6 @@ Top category opportunities ─────────────────�
 ### 3.1 Header
 - Title: **Your customers at a glance**
 - Subtitle from `overview.json`: data range + "predictions for the next 90 days"
-- If scores are temporary (001 §8): small limitation note "Scores currently from Gradient Boosting; final model is Random Forest."
 
 ### 3.2 KPI tiles (4)
 

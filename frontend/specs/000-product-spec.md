@@ -75,8 +75,6 @@ The dashboard reads the model outputs below. It does **not** re-run models.
 
 ### The 4 marketing segments (from the model)
 
-> **Temporary:** probabilities and segments currently come from **Gradient Boosting**. The team's final model is **Random Forest**; we switch once its scores are exported (see 001 §8).
-
 The **only** customer grouping in the dashboard. Assigned by rules in `notebooks_models/5-final_model_comparison.ipynb`, checked in order:
 
 1. **Loyal regulars:** repeat probability ≥ 70% **and** last purchase ≤ 45 days ago
@@ -230,7 +228,7 @@ Rule: a derived spec may add detail but must not change goals, scope, or require
 1. ~~Tech stack~~ **Decided:** Next.js (001).
 2. ~~LLM provider and budget~~ **Decided:** free tier, Gemini by default (001).
 3. ~~Hosting~~ **Decided:** public link on Vercel (001).
-4. ~~Final model~~ **Decided:** Random Forest. Gradient Boosting scores used until the switch (001 §8).
+4. ~~Final model~~ **Decided:** Gradient Boosting (001 §8).
 5. ~~Category coverage gap~~ **Resolved:** expected. The category model only scores customers with purchases before its cutoff.
 6. ~~Demo framing~~ **Decided:** Witomni's tool for its founder-led clients; this retailer is the example data.
 7. ~~Auth~~ **Decided:** no login for v1. Public data, anonymized IDs, rate limits protect the AI quota.

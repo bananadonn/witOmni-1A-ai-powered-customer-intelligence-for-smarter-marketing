@@ -55,6 +55,10 @@ export interface CustomerRow {
   avg_order_value: number;
   country: string | null;
   top_category: string | null;
+  /** Category slugs with at least a 50% chance of buying next quarter. */
+  likely_categories: string[];
+  /** Category slugs never bought, with at least a 30% chance. */
+  new_categories: string[];
 }
 
 export interface CustomerCategory {
@@ -88,6 +92,8 @@ export interface CategorySummary {
   name: string;
   buyers: number;
   revenue: number;
+  /** Revenue in the last 90 days of data (baseline for growing / slowing). */
+  revenue_last_90: number;
   likely_buyers: number;
   likely_new_buyers: number;
   expected_spend: number;
@@ -126,7 +132,6 @@ export interface ModelMetrics {
   repeat_purchase: {
     target: string;
     scoring_model: string;
-    final_model: string;
     test_set_size: number;
     test_results: ModelResult[];
     baselines: ModelResult[];
@@ -151,3 +156,34 @@ export interface ModelMetrics {
   };
   limitations: string[];
 }
+
+/** revenue.json (004 §3.3). Money in GBP; segment keys are segment slugs. */
+export type BySegment = Record<SegmentSlug, number>;
+
+export interface RevenueDay {
+  date: string;
+  revenue: number;
+  orders: number;
+  by_segment: BySegment;
+}
+
+export interface ProjectedDay {
+  date: string;
+  revenue: number;
+  low: number;
+  by_segment: BySegment;
+}
+
+export interface Revenue {
+  daily: RevenueDay[];
+  projection: {
+    start: string;
+    end: string;
+    total: number;
+    low: number;
+    same_period_last_year: number;
+    segments: { slug: SegmentSlug; total: number; low: number; if_all_return: number }[];
+    daily: ProjectedDay[];
+  };
+}
+

@@ -46,7 +46,6 @@ For the technical team ▸   (collapsed: model comparison, baselines, cross-vali
 - Two sentences, filled from `model_metrics.json` for the **scoring model** (the one whose scores the dashboard uses):
   - Precision → "When we say a customer is likely to buy again, we're right about {n} in {d} times ({p}%)." (nearest simple fraction: 3 in 4, 4 in 5, …)
   - ROC-AUC → "The model ranks customers correctly {a}% of the time (guessing = 50%)."
-- **Temporary model note, data-driven:** if `scoring_model` ≠ `final_model`, show the limitation note "Scores currently from {scoring_model}; final model is {final_model}." Same pattern as 002 §3.1: no one has to remember to remove it.
 
 ### 3.2 How to read a score
 Short text + one example, no chart:
@@ -90,7 +89,7 @@ Current top 5: Days since last purchase · Number of orders · Number of differe
 
 Everything comes from `model_metrics.json` (hand-written, 002 §3.7) plus `category_scores_current` from `overview.json`. No numbers in page code.
 
-When the RF switch happens (001 §8): update `scoring_model` and `threshold_tradeoff` in `model_metrics.json`. The headline, slider, and temporary note all update from that.
+If the scoring model ever changes: update `scoring_model` and `threshold_tradeoff` in `model_metrics.json`. The headline and slider update from that.
 
 ---
 
@@ -106,7 +105,6 @@ When the RF switch happens (001 §8): update `scoring_model` and `threshold_trad
 ## 6. Acceptance criteria
 
 - [ ] Headline numbers match the scoring model's row in `model_metrics.json`.
-- [ ] Temporary note shows only when `scoring_model` ≠ `final_model`.
 - [ ] Feature chart shows top 5 with plain labels and direction words; "Show all 10" works.
 - [ ] Slider sentence matches `threshold_tradeoff` at every step; default 50%.
 - [ ] Technical section is collapsed by default; one chart per metric.
