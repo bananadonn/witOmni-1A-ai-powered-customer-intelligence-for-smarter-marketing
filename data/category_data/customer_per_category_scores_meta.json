@@ -1,0 +1,18 @@
+{
+ "scored_as_of": "2011-12-10",
+ "training_cutoff": "2011-09-07",
+ "notebook": "4b-category_propensity_revalidated",
+ "changes": [
+  "score as of data end",
+  "personal expected spend per order",
+  "log-scaled inputs",
+  "per-category Platt calibration"
+ ],
+ "test_metrics": {
+  "mean_auc": 0.7533243027653463,
+  "recall_at_5": 0.7445921985815602,
+  "brier_raw": 0.1388047057943081,
+  "brier_calibrated": 0.1392450710322939,
+  "max_probability_test": 0.9907031655311584
+ }
+}
