@@ -171,3 +171,32 @@ export function CategoriesCard() {
     </Card>
   );
 }
+
+// ── Strategies: a stack of pages, like the Strategy tab ────────────────────
+
+function StrategiesPicture() {
+  const lines = [0.7, 0.9, 0.55, 0.8, 0.65];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden>
+      <rect x={96} y={34} width={150} height={140} rx={8} fill="#161616" stroke="rgba(255,255,255,0.06)" />
+      <rect x={86} y={24} width={150} height={140} rx={8} fill="#1a1a1a" stroke="rgba(255,255,255,0.08)" />
+      <rect x={76} y={14} width={150} height={140} rx={8} fill="#222" stroke="rgba(255,255,255,0.14)" />
+      <rect x={92} y={32} width={84} height={8} rx={4} fill="rgba(255,255,255,0.8)" />
+      <rect x={92} y={52} width={40} height={5} rx={2.5} fill="var(--signal)" />
+      {lines.map((w, i) => (
+        <g key={i}>
+          <circle cx={95} cy={74 + i * 15} r={2} fill="rgba(255,255,255,0.35)" />
+          <rect x={102} y={72 + i * 15} width={r1(106 * w)} height={4} rx={2} fill="rgba(255,255,255,0.18)" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function StrategiesCard() {
+  return (
+    <Card href="/strategies" title="Strategies">
+      <StrategiesPicture />
+    </Card>
+  );
+}

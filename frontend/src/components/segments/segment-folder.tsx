@@ -1,12 +1,16 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 type Tab = "insights" | "strategy";
 const TABS: { key: Tab; label: string }[] = [
   { key: "insights", label: "Insights" },
   { key: "strategy", label: "Strategy" },
 ];
+
+// A link with ?strategy=<id> (from /strategies) opens on the Strategy tab.
+const noop = () => () => {};
+const linkedToStrategy = () => new URLSearchParams(window.location.search).has("strategy");
 
 const FOLDER_BG = "linear-gradient(180deg, #1d1d1d 0%, #141414 100%)";
 
@@ -31,7 +35,9 @@ function Shoulder({ side, active }: { side: "left" | "right"; active: boolean })
  * The open tab joins the folder body; the other sits slightly behind it.
  */
 export function SegmentFolder({ insights, strategy }: { insights: ReactNode; strategy: ReactNode }) {
-  const [tab, setTab] = useState<Tab>("insights");
+  const [chosen, setTab] = useState<Tab | null>(null);
+  const linked = useSyncExternalStore(noop, linkedToStrategy, () => false);
+  const tab: Tab = chosen ?? (linked ? "strategy" : "insights");
 
   return (
     <section aria-label="Segment workspace" className="mt-10">

@@ -9,6 +9,8 @@ import { applyFilters, emptyFilters, type Filters, type Range, SORTS, toSearch }
 import { getCategories, getCustomers, getOverview, getSegments } from "../data";
 import { EARLIER_WINDOW_NOTE, GLOSSARY } from "../glossary";
 import { getSegment, SEGMENTS } from "../segments";
+import { createStrategy, findSubject, StrategyError, titleOf, updateStrategy } from "../strategies-service";
+import { getStrategy, listStrategies, MAX_BODY } from "../strategy-store";
 
 const MAX_ROWS = 100;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -21,7 +23,8 @@ const INSTRUCTIONS = `Witomni: customer intelligence for a small UK online gift 
 ${PERIODS}
 Every result has a "source" (what the data is and the dashboard page that shows it): cite it.
 Copy money as exact pounds; don't round to thousands. Keep each number with its own time period.
-Read "witomni://glossary" for what each measure means and the model's limitations.`;
+Read "witomni://glossary" for what each measure means and the model's limitations.
+Strategies are shared with everyone using the dashboard: save_strategy and update_strategy write to it.`;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -252,6 +255,112 @@ export function createMcpServer(siteUrl: string) {
           likely_new_buyers: link(`/customers?new=${cat!.slug}`),
         },
       });
+    },
+  );
+
+  // ── Strategies (shared; written here show up on the dashboard straight away) ──
+
+  const kindInput = z.enum(["segment", "category"]).describe("Who the strategy is for: a customer segment or a product category");
+  const strategyLink = (kind: string, slug: string, id: string) =>
+    link(`/${kind === "segment" ? "segments" : "categories"}/${slug}?strategy=${id}`);
+
+  server.registerTool(
+    "list_strategies",
+    {
+      title: "List strategies",
+      description: "The marketing strategies saved on the dashboard, newest first, optionally for one segment or category. Returns titles; use get_strategy for the full text.",
+      inputSchema: {
+        kind: kindInput.optional(),
+        subject: z.string().optional().describe("Segment or category slug or name (needs kind)"),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ kind, subject }) => {
+      let slug: string | undefined;
+      if (subject) {
+        if (!kind) return errorResult({ error: "Give kind with subject." });
+        const found = await findSubject(kind, subject);
+        if (!found) return errorResult({ error: `Unknown ${kind}` });
+        slug = found.slug;
+      }
+      const all = await listStrategies({ kind, slug });
+      return json({
+        source: { id: "strategies", label: "Saved strategies", link: link("/strategies") },
+        count: all.length,
+        strategies: all.map((x) => ({
+          id: x.id,
+          title: titleOf(x.body),
+          for: `${x.kind}:${x.slug}`,
+          updated_at: x.updatedAt,
+          written_by: x.source === "mcp" ? "AI (MCP)" : "dashboard",
+          link: strategyLink(x.kind, x.slug, x.id),
+        })),
+      });
+    },
+  );
+
+  server.registerTool(
+    "get_strategy",
+    {
+      title: "One strategy",
+      description: "The full markdown of one saved strategy.",
+      inputSchema: { id: z.string().describe("Strategy id from list_strategies") },
+      annotations: READ_ONLY,
+    },
+    async ({ id }) => {
+      const x = await getStrategy(id);
+      if (!x) return errorResult({ error: "No strategy with that id" });
+      return json({ ...x, title: titleOf(x.body), link: strategyLink(x.kind, x.slug, x.id) });
+    },
+  );
+
+  const markdownInput = z
+    .string()
+    .max(MAX_BODY)
+    .describe(
+      "The strategy as markdown. Start with '# Title', then sections such as '## Goal', '## Plan', '## When', '## Measure'. Use '- [ ]' for tasks. Only use numbers you fetched with the other tools, with their time periods.",
+    );
+
+  server.registerTool(
+    "save_strategy",
+    {
+      title: "Save a new strategy",
+      description:
+        "Save a new marketing strategy for a segment or category. It appears straight away on the dashboard (that segment or category's Strategy tab, and /strategies) for everyone. Fetch the data first (get_segment / get_category) and base the plan on it.",
+      inputSchema: {
+        kind: kindInput,
+        subject: z.string().describe("Segment or category slug or name, e.g. occasional-regulars or Easter & Spring"),
+        markdown: markdownInput,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ kind, subject, markdown }) => {
+      try {
+        const x = await createStrategy({ kind, slug: subject, body: markdown, source: "mcp" });
+        return json({ saved: true, id: x.id, title: titleOf(x.body), link: strategyLink(x.kind, x.slug, x.id) });
+      } catch (err) {
+        if (err instanceof StrategyError) return errorResult({ error: err.message });
+        throw err;
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_strategy",
+    {
+      title: "Edit a strategy",
+      description: "Replace the text of an existing strategy (get it first with get_strategy and send the whole edited markdown). Everyone sees the change.",
+      inputSchema: { id: z.string().describe("Strategy id"), markdown: markdownInput },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ id, markdown }) => {
+      try {
+        const x = await updateStrategy(id, markdown);
+        return json({ saved: true, id: x.id, title: titleOf(x.body), link: strategyLink(x.kind, x.slug, x.id) });
+      } catch (err) {
+        if (err instanceof StrategyError) return errorResult({ error: err.message });
+        throw err;
+      }
     },
   );
 

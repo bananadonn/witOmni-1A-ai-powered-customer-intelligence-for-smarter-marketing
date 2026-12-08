@@ -1,34 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import {
-  draftToMarkdown,
-  migrateStrategy,
-  type Strategy,
-  type StrategyDraft,
-} from "@/lib/assistant/strategies";
+import { useState, useSyncExternalStore } from "react";
+import { draftToMarkdown, type StrategyDraft } from "@/lib/assistant/strategies";
 import { dayMonth } from "@/lib/format";
 import type { SubjectKind } from "@/lib/assistant/insights";
 import { DocEditor } from "./doc-editor";
+import { useStrategies } from "./use-strategies";
 
-// Saved per segment in this browser, newest first.
-// `id` is the segment slug (original keys, so saved segment strategies survive) or "category:<slug>".
-const keyFor = (id: string) => `witomni-strategies:v1:${id}`;
-const CHANGED = "witomni-strategies-changed";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(CHANGED, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(CHANGED, onChange);
-  };
-}
-
-function write(id: string, list: Strategy[]) {
-  localStorage.setItem(keyFor(id), JSON.stringify(list));
-  window.dispatchEvent(new Event(CHANGED));
-}
+// Strategies are shared: saved on the server, so everyone sees the same ones.
+// A link with ?strategy=<id> opens on that strategy (from /strategies).
+const noop = () => () => {};
+const linkedId = () => new URLSearchParams(window.location.search).get("strategy");
 
 const BLANK = "# Untitled strategy\n\n";
 const HINT =
@@ -44,21 +26,10 @@ const quietBtn = "rounded-full px-3 py-1.5 text-sm text-secondary hover:text-pri
  * line shows its markdown); saves when you click away. New pages start blank or from an AI draft.
  */
 export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string; name: string; kind?: SubjectKind }) {
-  const id = kind === "category" ? `category:${slug}` : slug;
-  const raw = useSyncExternalStore(
-    subscribe,
-    () => localStorage.getItem(keyFor(id)),
-    () => null,
-  );
-  const strategies = useMemo(() => {
-    try {
-      return raw ? (JSON.parse(raw) as Strategy[]).map(migrateStrategy) : [];
-    } catch {
-      return [];
-    }
-  }, [raw]);
-
-  const [index, setIndex] = useState(0);
+  const { strategies: loaded, error: storeError, create, update, remove: removeStrategy } = useStrategies(kind, slug);
+  const strategies = loaded ?? [];
+  const wanted = useSyncExternalStore(noop, linkedId, () => null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [direction, setDirection] = useState<"left" | "right">("right");
   // A page just created with Skip opens straight into editing.
   const [editNewId, setEditNewId] = useState<string | null>(null);
@@ -67,23 +38,26 @@ export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const page = Math.min(index, Math.max(strategies.length - 1, 0));
+  const found = strategies.findIndex((x) => x.id === (selectedId ?? wanted));
+  const page = found >= 0 ? found : 0;
   const current = strategies[page];
-
   const flip = (to: number) => {
     setDirection(to > page ? "right" : "left");
-    setIndex(to);
+    setSelectedId(strategies[to]?.id ?? null);
   };
 
-  const addPage = (body: string, check: string[] = [], edit = false) => {
-    const s: Strategy = { id: crypto.randomUUID(), updatedAt: new Date().toISOString(), body, check };
-    write(id, [s, ...strategies]);
-    setDirection("right");
-    setIndex(0);
-    setCreating(false);
-    setEditNewId(edit ? s.id : null);
-    setFocus("");
+  const addPage = async (body: string, check: string[] = [], edit = false) => {
     setError("");
+    try {
+      const s = await create(body, check);
+      setDirection("right");
+      setSelectedId(s.id);
+      setCreating(false);
+      setEditNewId(edit ? s.id : null);
+      setFocus("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save the strategy. Try again.");
+    }
   };
 
   const generate = async () => {
@@ -98,7 +72,7 @@ export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Couldn't draft a strategy right now.");
       const draft = body as StrategyDraft;
-      addPage(draftToMarkdown(draft.fields), draft.unmatched);
+      await addPage(draftToMarkdown(draft.fields), draft.unmatched);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't draft a strategy right now.");
     } finally {
@@ -109,20 +83,13 @@ export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string
   const saveBody = (body: string) => {
     setEditNewId(null);
     if (!current || body === current.body) return;
-    const next: Strategy = { ...current, body, updatedAt: new Date().toISOString(), check: [] };
-    write(
-      id,
-      strategies.map((s) => (s.id === current.id ? next : s)),
-    );
+    void update(current.id, body);
   };
 
   const remove = () => {
     if (!current) return;
-    write(
-      id,
-      strategies.filter((s) => s.id !== current.id),
-    );
-    setIndex(Math.max(page - 1, 0));
+    setSelectedId(strategies[page + 1]?.id ?? strategies[page - 1]?.id ?? null);
+    void removeStrategy(current.id);
   };
 
   if (creating) {
@@ -151,7 +118,7 @@ export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string
           <button type="button" onClick={generate} disabled={busy} className={primaryBtn}>
             {busy ? "Drafting…" : "Generate with AI"}
           </button>
-          <button type="button" onClick={() => addPage(BLANK, [], true)} disabled={busy} className={quietBtn}>
+          <button type="button" onClick={() => void addPage(BLANK, [], true)} disabled={busy} className={quietBtn}>
             Skip
           </button>
         </div>
@@ -184,7 +151,11 @@ export function SegmentStrategy({ slug, name, kind = "segment" }: { slug: string
         </button>
       </div>
 
-      {!current ? (
+      {storeError && <p className="mt-4 text-sm text-warning">{storeError}</p>}
+
+      {loaded === null ? (
+        <p className="mt-8 text-sm text-muted">Loading strategies…</p>
+      ) : !current ? (
         <p className="mt-8 text-sm text-muted">No strategies yet for {name}.</p>
       ) : (
         // Stacked edges behind the page make it read as one sheet among several.

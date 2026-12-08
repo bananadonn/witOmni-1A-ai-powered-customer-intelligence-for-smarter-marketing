@@ -1,6 +1,6 @@
 import { RevenueChart } from "@/components/charts/revenue-chart";
 import { CustomerSummary } from "@/components/customer-summary";
-import { CategoriesCard, CustomersCard, SegmentsCard } from "@/components/section-cards";
+import { CategoriesCard, CustomersCard, SegmentsCard, StrategiesCard } from "@/components/section-cards";
 import { getOverview, getRevenue } from "@/lib/data";
 
 // Overview page (spec 004).
@@ -22,10 +22,11 @@ export default async function OverviewPage() {
         />
       </section>
 
-      <div className="mt-16 grid gap-4 md:grid-cols-3">
+      <div className="mt-16 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <SegmentsCard />
         <CustomersCard />
         <CategoriesCard />
+        <StrategiesCard />
       </div>
     </>
   );

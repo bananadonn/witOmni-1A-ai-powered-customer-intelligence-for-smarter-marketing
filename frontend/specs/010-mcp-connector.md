@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Built v0.1: open (no login), OAuth ready to switch on |
+| **Status** | Built v0.1: open, no login |
 | **Derives from** | [001](001-architecture.md), [002](002-data-layer.md), [008 §6](008-strategy-assistant.md) (sources) |
 | **Route** | `/api/mcp` (Streamable HTTP) |
 | **Last updated** | 2026-12-07 |
@@ -13,7 +13,7 @@
 
 Let any MCP client fetch Witomni's data itself: Claude (as a custom connector), Claude Code, Cursor, or a self-hosted model. It answers the same questions as the dashboard, in the same terms, with the same sources. It does not write, score or predict anything new.
 
-Out of scope: writing data, running models, AI-written insights or strategies (those stay in the dashboard), user accounts.
+Out of scope: writing data other than strategies (§3.0), running models, AI-written insights (those stay in the dashboard), user accounts.
 
 ---
 
@@ -43,6 +43,19 @@ All tools are read-only (`readOnlyHint: true`). Every result is JSON with:
 | `list_categories` | `sort` (`projected`, `revenue`, `new_buyers`, `share_change`) | The 27 categories: revenue, buyers, revenue last 90 days, projected next quarter, likely buyers, likely new buyers, share change |
 | `get_category` | `category`, optional `segment`, `limit` (max 20) | One category's totals, its top likely new buyers and existing buyers, and links to both lists on the Customers page |
 
+### 3.0 Strategies (shared)
+
+Strategies are saved on the server (Vercel Blob in production, `.data/strategies/` locally; `src/lib/strategy-store.ts`), so the dashboard's Strategy tabs, the `/strategies` page and the connector all see the same ones. Open to everyone, for the demo: at most 500 strategies, each under 20,000 characters.
+
+| Tool | Input | Returns |
+|---|---|---|
+| `list_strategies` | optional `kind`, `subject` | Titles, who each is for, last edit, link to open it on the dashboard |
+| `get_strategy` | `id` | The full markdown |
+| `save_strategy` | `kind`, `subject`, `markdown` | Saves a new strategy (marked as written by AI); returns its link |
+| `update_strategy` | `id`, `markdown` | Replaces its text |
+
+There is no delete tool; strategies are deleted on the dashboard.
+
 ### 3.1 `find_customers` filters
 
 These are the same filters as the Customers page (006 §2), so a filter can also be returned as a dashboard link (`/customers?...`) that opens the same list:
@@ -71,25 +84,12 @@ Tool and field descriptions are written to stop the misreadings already seen in 
 
 ## 5. Access
 
-**Now: no login.** The dashboard itself is public, and the data is the public UCI Online Retail dataset, so a login on the connector would protect nothing the dashboard doesn't already show. The connector is read-only, and each call returns at most 100 rows.
+No login. The dashboard itself is public, and the data is the public UCI Online Retail dataset, so a login on the connector would protect nothing the dashboard doesn't already show. The connector is read-only, and each call returns at most 100 rows.
 
-**Later: OAuth.** Switch it on by setting `MCP_AUTH_ISSUER`, at the same time the dashboard gets a login, and before any real customer data is used. Everything below describes that mode; it is built and tested.
+**If the dashboard ever gets a login** (or real customer data is used), the connector needs one at the same time. Use OAuth 2.1 per the MCP authorization spec, with a hosted identity provider; credentials only ever in the `Authorization` header, never in the URL.
 
-Access uses **OAuth 2.1**, following the MCP authorization spec. Credentials never go in the URL.
-
-| Client | How it connects |
-|---|---|
-| Claude (claude.ai custom connector) | The plain URL `https://<site>/api/mcp`. Claude finds the OAuth server through the endpoint's metadata, the user signs in, and Claude holds the token. |
-| Claude Code, Cursor, self-hosted | The same OAuth flow where the client supports it. Otherwise an access token, sent only in the `Authorization: Bearer` header. |
-
-- **Identity provider:** a hosted one (e.g. Auth0, WorkOS, Clerk or Stytch) rather than writing our own OAuth server. The endpoint only validates tokens: issuer, audience, expiry and scope `witomni:read`.
-- The endpoint publishes OAuth Protected Resource Metadata (`/.well-known/oauth-protected-resource`). A request with no token or an invalid token gets `401` with a `WWW-Authenticate` header pointing to it.
-- **Who can sign in:** an allowlist of team members, set in the provider.
-- Env vars: `MCP_AUTH_ISSUER` (required: the provider's issuer URL; its signing keys are found through its published metadata), `MCP_AUTH_AUDIENCE` (optional: expected `aud`; default is the resource URL), `MCP_PUBLIC_URL` (optional: the site's public URL, if it differs from the request origin), `MCP_AUTH_SCOPE` (optional: default `witomni:read`).
-- If `MCP_AUTH_ISSUER` is not set, the endpoint is open (no login), and the metadata route returns `404`.
-- Code: `src/lib/mcp/auth.ts` (token checks), `src/lib/mcp/server.ts` (tools), `src/app/api/mcp/route.ts` (endpoint), `src/app/.well-known/oauth-protected-resource/` (metadata).
-- No rate limit: tools only read static data and never call an AI model, so the connected client's AI usage costs us nothing. Sign-in (allowlist) and the 100-row cap per call are the guards; Vercel's own protections cover abusive traffic.
-- Which provider to use is still open (§9).
+- Code: `src/lib/mcp/server.ts` (tools), `src/app/api/mcp/route.ts` (endpoint).
+- Env: `MCP_PUBLIC_URL` (optional: the site's public URL for links in tool results, if it differs from the request origin).
 
 ---
 
@@ -111,15 +111,5 @@ Access uses **OAuth 2.1**, following the MCP authorization spec. Credentials nev
 
 ## 8. Setup (for the README)
 
-**Now (no login):**
-
 1. **Claude:** Settings → Connectors → Add custom connector → `https://<site>/api/mcp`.
 2. **Claude Code:** `claude mcp add --transport http witomni https://<site>/api/mcp`.
-
-**With OAuth switched on:** create the app in the identity provider, add team members to the allowlist, set `MCP_AUTH_ISSUER` in Vercel and redeploy. Then connect as above and sign in when prompted (in Claude Code, run `/mcp`).
-
----
-
-## 9. Open questions
-
-- Which identity provider to use. This depends on cost and on whether it supports dynamic client registration, which Claude uses to register itself.

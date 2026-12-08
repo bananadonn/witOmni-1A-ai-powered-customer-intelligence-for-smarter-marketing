@@ -11,7 +11,6 @@ export async function TopBar() {
   ]);
   const rp = metrics.repeat_purchase;
   const scoring = rp.test_results.find((r) => r.model === rp.scoring_model);
-  const mcpOn = Boolean(process.env.MCP_AUTH_ISSUER); // OAuth sign-in switched on
 
   return (
     <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 pt-8 md:px-8">
@@ -76,30 +75,23 @@ export async function TopBar() {
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-secondary">
           <li>
             <span className="text-primary">Claude:</span> Settings → Connectors
-            → Add custom connector. Paste the URL above{mcpOn ? ", then sign in with your team account" : ""}.
+            → Add custom connector. Paste the URL above.
           </li>
           <li>
             <span className="text-primary">Claude Code:</span>{" "}
             <code className="text-xs text-primary">
               claude mcp add --transport http witomni &lt;URL&gt;
             </code>
-            {mcpOn ? (
-              <>
-                , then run <code className="text-xs text-primary">/mcp</code> to sign in.
-              </>
-            ) : (
-              "."
-            )}
+            .
           </li>
           <li>
             <span className="text-primary">Other apps:</span> add it as a remote
-            MCP server (HTTP){mcpOn ? " with OAuth sign-in" : ""}.
+            MCP server (HTTP).
           </li>
         </ol>
         <p className="mt-3 text-xs text-muted">
-          {mcpOn
-            ? "Only team members on the sign-in allowlist can connect."
-            : "No sign-in needed: like this dashboard, the connector is public and read-only."}
+          No sign-in needed: like this dashboard, the connector is public and
+          read-only.
         </p>
       </div>
     </header>
