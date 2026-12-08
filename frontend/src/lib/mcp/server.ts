@@ -10,7 +10,7 @@ import { getCategories, getCustomers, getOverview, getSegments } from "../data";
 import { EARLIER_WINDOW_NOTE, GLOSSARY } from "../glossary";
 import { getSegment, SEGMENTS } from "../segments";
 import { createStrategy, findSubject, StrategyError, titleOf, updateStrategy } from "../strategies-service";
-import { getStrategy, listStrategies, MAX_BODY } from "../strategy-store";
+import { deleteStrategy, getStrategy, listStrategies, MAX_BODY } from "../strategy-store";
 
 const MAX_ROWS = 100;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -361,6 +361,23 @@ export function createMcpServer(siteUrl: string) {
         if (err instanceof StrategyError) return errorResult({ error: err.message });
         throw err;
       }
+    },
+  );
+
+  server.registerTool(
+    "delete_strategy",
+    {
+      title: "Delete a strategy",
+      description:
+        "Permanently delete a saved strategy for everyone. It can't be undone: confirm with the user first, and say which strategy (title and who it's for).",
+      inputSchema: { id: z.string().describe("Strategy id from list_strategies") },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ id }) => {
+      const x = await getStrategy(id);
+      if (!x) return errorResult({ error: "No strategy with that id" });
+      await deleteStrategy(id);
+      return json({ deleted: true, id, title: titleOf(x.body), was_for: `${x.kind}:${x.slug}` });
     },
   );
 

@@ -53,8 +53,7 @@ Strategies are saved on the server (Vercel Blob in production, `.data/strategies
 | `get_strategy` | `id` | The full markdown |
 | `save_strategy` | `kind`, `subject`, `markdown` | Saves a new strategy (marked as written by AI); returns its link |
 | `update_strategy` | `id`, `markdown` | Replaces its text |
-
-There is no delete tool; strategies are deleted on the dashboard.
+| `delete_strategy` | `id` | Deletes it for everyone (marked destructive; the description tells the AI to confirm with the user first) |
 
 ### 3.1 `find_customers` filters
 
